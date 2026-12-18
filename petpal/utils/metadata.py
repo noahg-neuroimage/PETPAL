@@ -3,11 +3,47 @@
 from shutil import copyfile
 from copy import deepcopy
 from itertools import accumulate
+from importlib.metadata import version
 
 from .image_io import safe_load_meta, write_dict_to_json
 from .constants import HALF_LIVES
 from .scan_timing import calculate_frame_reference_time
 from ..preproc.decay_correction import calculate_frame_decay_factor
+
+
+METADATA_TIMING_KEYS = [
+    "DecayFactor",
+    "DecayCorrectionFactor",
+    "FrameReferenceTime",
+    "FrameDuration",
+    "FrameTimesStart",
+    "FrameTimesEnd"]
+
+
+def save_metadata(metadata: dict,
+                  out_metadata_path: str):
+    """Save a metadata object to image json. Adds relevant PETPAL info."""
+    if 'petpal' not in metadata:
+        petpal_metadata = {}
+        petpal_metadata['version'] = version('petpal')
+        metadata['petpal'] = petpal_metadata
+    write_dict_to_json(metadata, out_metadata_path)
+
+
+def remove_frame_zero(input_metadata_path: str,
+                      output_metadata_path: str):
+    """Remove the zeroth frame of timing keys for a metadata file where the same frame was removed
+    from the PET image. 
+
+    Args:
+        input_metadata_path (str): Path to JSON file that includes zeroth frame
+        output_metadata_path (str): Path to write new JSON file to without zeroth frame
+    """
+    input_metadata = safe_load_meta(input_metadata_file=input_metadata_path)
+    for key in METADATA_TIMING_KEYS:
+        if key in input_metadata:
+            input_metadata[key] = input_metadata[key][1:]
+    save_metadata(input_metadata, out_metadata_path=output_metadata_path)
 
 
 class BidsMetadataMender:
