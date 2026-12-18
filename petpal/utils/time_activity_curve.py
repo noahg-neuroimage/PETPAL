@@ -79,9 +79,10 @@ class TimeActivityCurve:
         if self.uncertainty.size == 0:
             self.uncertainty = np.empty_like(self.times)
             self.uncertainty[:] = np.nan
-        assert np.shape(self.uncertainty) == np.shape(self.times) == np.shape(self.activity), (
+        if not np.shape(self.uncertainty) == np.shape(self.times) == np.shape(self.activity):
+            raise ValueError(
             f"TAC fields must have the same shapes.\ntimes:{self.times.shape}"
-            "activity:{self.activity.shape} uncertainty:{self.uncertainty.shape}")
+            f"activity:{self.activity.shape} uncertainty:{self.uncertainty.shape}")
 
     def validate_activity(self):
         """Validates that the activity attribute is defined correctly.
